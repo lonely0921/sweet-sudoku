@@ -1,0 +1,84 @@
+:root {
+  --bg-cream: #fff8f0;
+  --accent-strawberry: #ff8fab;
+  --accent-matcha: #a8d5ba;
+  --accent-mint: #9ed8db;
+  --text-caramel: #6b4f3a;
+  --surface-card: #ffffff;
+  --border-cookie: #e6c9a8;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  background-color: var(--bg-cream);
+  color: var(--text-caramel);
+  font-family: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Noto Sans TC',
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.hello-shell {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 20px)
+    calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 20px);
+}
+
+.hello-card {
+  width: min(100%, 420px);
+  background: var(--surface-card);
+  border: 3px solid var(--border-cookie);
+  border-radius: 28px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 10px 24px rgba(107, 79, 58, 0.1);
+}
+
+.hello-badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--accent-matcha);
+  color: var(--text-caramel);
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.hello-title {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  color: var(--text-caramel);
+}
+
+.hello-subtitle {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.hello-pill {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--accent-strawberry);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: 0 4px 0 #e06c88;
+}

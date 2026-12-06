@@ -1,0 +1,27 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  base: '/sweet-sudoku/',
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'prompt',
+      manifest: {
+        name: '甜點數獨 Sweet Sudoku',
+        short_name: '甜點數獨',
+        description: '可愛甜點風格的經典 9×9 數獨遊戲',
+        lang: 'zh-Hant',
+        theme_color: '#FFF8F0',
+        background_color: '#FFF8F0',
+        display: 'standalone',
+        scope: '/sweet-sudoku/',
+        start_url: '/sweet-sudoku/',
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+      },
+    }),
+  ],
+});
