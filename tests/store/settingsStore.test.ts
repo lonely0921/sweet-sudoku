@@ -1,0 +1,64 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  DEFAULT_SETTINGS,
+  useSettingsStore,
+} from '../../src/store/settingsStore.ts';
+import { type StorageLike, setStorageBackend } from '../../src/store/storage.ts';
+
+function createMemoryStorage(): StorageLike {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => {
+      map.set(k, v);
+    },
+    removeItem: (k) => {
+      map.delete(k);
+    },
+  };
+}
+
+describe('settingsStore', () => {
+  let mem: StorageLike;
+
+  beforeEach(() => {
+    mem = createMemoryStorage();
+    setStorageBackend(mem);
+    useSettingsStore.getState().resetSettings();
+  });
+
+  afterEach(() => {
+    setStorageBackend(null);
+  });
+
+  it('initializes with defaults and persists mutations', () => {
+    expect(useSettingsStore.getState().themeMode).toBe(DEFAULT_SETTINGS.themeMode);
+    expect(useSettingsStore.getState().soundEnabled).toBe(true);
+
+    useSettingsStore.getState().setThemeMode('dark');
+    useSettingsStore.getState().toggleSound();
+    useSettingsStore.getState().toggleRemainingCount();
+    useSettingsStore.getState().toggleHighlightSameNumber();
+    useSettingsStore.getState().toggleAutoPause();
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      themeMode: 'dark',
+      soundEnabled: false,
+      showRemainingCount: false,
+      highlightSameNumber: false,
+      autoPauseOnHidden: false,
+    });
+
+    // Reset memory state and rehydrate from persisted storage
+    useSettingsStore.setState({ ...DEFAULT_SETTINGS });
+    useSettingsStore.getState().hydrateFromStorage();
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      themeMode: 'dark',
+      soundEnabled: false,
+      showRemainingCount: false,
+      highlightSameNumber: false,
+      autoPauseOnHidden: false,
+    });
+  });
+});
