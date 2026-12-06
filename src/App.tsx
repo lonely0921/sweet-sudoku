@@ -1,33 +1,64 @@
 import { useState } from 'react';
 import { ActionBar } from './components/ActionBar.tsx';
+import { AlbumModal, type AlbumTab } from './components/AlbumModal.tsx';
+import { DailyCalendarModal } from './components/DailyCalendarModal.tsx';
 import { HomeView } from './components/HomeView.tsx';
 import { NumberPad } from './components/NumberPad.tsx';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
 import { SudokuBoard } from './components/SudokuBoard.tsx';
 import { TopBar } from './components/TopBar.tsx';
+import { VictoryModal } from './components/VictoryModal.tsx';
+import { useGameAudio } from './hooks/useGameAudio.ts';
 import { useGameLifecycle } from './hooks/useGameLifecycle.ts';
 import { useThemeSync } from './hooks/useThemeSync.ts';
 import { useGameStore } from './store/gameStore.ts';
 
 export default function App() {
   useThemeSync();
+  useGameAudio();
 
   const activeGame = useGameStore((s) => s.activeGame);
   const isLoading = useGameStore((s) => s.isLoading);
   const checkBanner = useGameStore((s) => s.checkBanner);
   const clearCheckFeedback = useGameStore((s) => s.clearCheckFeedback);
+  const startFreeGame = useGameStore((s) => s.startFreeGame);
+  const startDailyGame = useGameStore((s) => s.startDailyGame);
 
   const [view, setView] = useState<'home' | 'game'>('home');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dailyModalOpen, setDailyModalOpen] = useState(false);
+  const [albumModalTab, setAlbumModalTab] = useState<AlbumTab | null>(null);
+  const [dismissedVictoryId, setDismissedVictoryId] = useState<string | null>(null);
 
-  useGameLifecycle(settingsOpen || view !== 'game');
+  const isVictoryModalOpen =
+    view === 'game' &&
+    activeGame?.status === 'won' &&
+    dismissedVictoryId !== activeGame.id &&
+    albumModalTab === null;
+
+  const isAnyModalOpen =
+    settingsOpen ||
+    dailyModalOpen ||
+    albumModalTab !== null ||
+    isVictoryModalOpen ||
+    view !== 'game';
+
+  useGameLifecycle(isAnyModalOpen);
 
   const handleGoHome = (): void => {
     setView('home');
   };
 
   const handleEnterGame = (): void => {
+    setDismissedVictoryId(null);
     setView('game');
+  };
+
+  const handleStartDailyFromCalendar = (dateKey: string): void => {
+    setDismissedVictoryId(null);
+    setView('game');
+    void startDailyGame(dateKey);
   };
 
   return (
@@ -36,6 +67,8 @@ export default function App() {
         <HomeView
           onEnterGame={handleEnterGame}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenDailyCalendar={() => setDailyModalOpen(true)}
+          onOpenAlbum={(tab) => setAlbumModalTab(tab)}
         />
       ) : isLoading ? (
         <main className="loading-shell" aria-busy="true">
@@ -75,7 +108,10 @@ export default function App() {
 
           <div className="game-workspace">
             <div className="board-column">
-              <SudokuBoard onGoHome={handleGoHome} />
+              <SudokuBoard
+                isVictoryDismissed={dismissedVictoryId === activeGame.id}
+                onReopenVictory={() => setDismissedVictoryId(null)}
+              />
             </div>
 
             <div className="controls-column">
@@ -93,6 +129,8 @@ export default function App() {
         <HomeView
           onEnterGame={handleEnterGame}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenDailyCalendar={() => setDailyModalOpen(true)}
+          onOpenAlbum={(tab) => setAlbumModalTab(tab)}
         />
       )}
 
@@ -101,6 +139,44 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         showRestartOption={view === 'game' && activeGame !== null}
       />
+
+      {dailyModalOpen && (
+        <DailyCalendarModal
+          onClose={() => setDailyModalOpen(false)}
+          onStartDaily={handleStartDailyFromCalendar}
+        />
+      )}
+
+      {albumModalTab !== null && (
+        <AlbumModal
+          key={albumModalTab}
+          initialTab={albumModalTab}
+          onClose={() => setAlbumModalTab(null)}
+        />
+      )}
+
+      {activeGame && (
+        <VictoryModal
+          isOpen={isVictoryModalOpen}
+          mode={activeGame.mode}
+          difficulty={activeGame.difficulty}
+          elapsedSeconds={activeGame.elapsedSeconds}
+          usedCheckErrors={activeGame.usedCheckErrors}
+          reward={activeGame.lastReward}
+          onPlayAgain={() => {
+            setDismissedVictoryId(null);
+            void startFreeGame(activeGame.difficulty);
+          }}
+          onOpenAlbum={() => setAlbumModalTab('album')}
+          onGoHome={() => {
+            setDismissedVictoryId(activeGame.id);
+            setView('home');
+          }}
+          onClose={() => setDismissedVictoryId(activeGame.id)}
+        />
+      )}
+
+      <PwaUpdateBanner />
     </>
   );
 }

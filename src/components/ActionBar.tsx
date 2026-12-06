@@ -1,3 +1,4 @@
+import { soundEngine } from '../audio/sound.ts';
 import { useGameStore } from '../store/gameStore.ts';
 
 export function ActionBar() {
@@ -17,14 +18,30 @@ export function ActionBar() {
 
   return (
     <div className="action-bar" role="toolbar" aria-label="遊戲操作工具列">
-      <button type="button" className="action-btn" onClick={undo} disabled={!canUndo}>
+      <button
+        type="button"
+        className="action-btn"
+        onClick={() => {
+          soundEngine.playTap();
+          undo();
+        }}
+        disabled={!canUndo}
+      >
         <span className="action-icon" aria-hidden="true">
           ↩
         </span>
         <span className="action-label">復原</span>
       </button>
 
-      <button type="button" className="action-btn" onClick={redo} disabled={!canRedo}>
+      <button
+        type="button"
+        className="action-btn"
+        onClick={() => {
+          soundEngine.playTap();
+          redo();
+        }}
+        disabled={!canRedo}
+      >
         <span className="action-icon" aria-hidden="true">
           ↪
         </span>
@@ -34,7 +51,10 @@ export function ActionBar() {
       <button
         type="button"
         className="action-btn"
-        onClick={eraseSelected}
+        onClick={() => {
+          soundEngine.playErase();
+          eraseSelected();
+        }}
         disabled={!isPlaying}
       >
         <span className="action-icon" aria-hidden="true">
@@ -47,7 +67,10 @@ export function ActionBar() {
         type="button"
         className={`action-btn ${notesMode ? 'is-active' : ''}`}
         aria-pressed={notesMode}
-        onClick={toggleNotesMode}
+        onClick={() => {
+          soundEngine.playTap();
+          toggleNotesMode();
+        }}
         disabled={!isPlaying}
       >
         <span className="action-icon" aria-hidden="true">

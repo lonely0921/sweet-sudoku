@@ -1,23 +1,35 @@
 import { useState } from 'react';
-import { DIFFICULTY_META } from '../data/desserts.ts';
+import { DESSERTS, DIFFICULTY_META } from '../data/desserts.ts';
 import { getDailyDifficulty } from '../engine/generator.ts';
 import { DIFFICULTIES, type Difficulty } from '../engine/types.ts';
 import { useGameStore } from '../store/gameStore.ts';
-import { getTodayDateKey, useMetaStore } from '../store/metaStore.ts';
+import { computeDailyStreak, getTodayDateKey, useMetaStore } from '../store/metaStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { formatTime } from '../utils/formatTime.ts';
+import type { AlbumTab } from './AlbumModal.tsx';
 
 export interface HomeViewProps {
   onEnterGame: () => void;
   onOpenSettings: () => void;
+  onOpenDailyCalendar: () => void;
+  onOpenAlbum: (tab: AlbumTab) => void;
 }
 
-export function HomeView({ onEnterGame, onOpenSettings }: HomeViewProps) {
+export function HomeView({
+  onEnterGame,
+  onOpenSettings,
+  onOpenDailyCalendar,
+  onOpenAlbum,
+}: HomeViewProps) {
   const savedFreeSummary = useGameStore((s) => s.savedFreeSummary);
   const savedDailySummary = useGameStore((s) => s.savedDailySummary);
   const startFreeGame = useGameStore((s) => s.startFreeGame);
   const startDailyGame = useGameStore((s) => s.startDailyGame);
   const resumeSavedGame = useGameStore((s) => s.resumeSavedGame);
   const dailyHistory = useMetaStore((s) => s.dailyHistory);
+  const album = useMetaStore((s) => s.album);
+  const soundEnabled = useSettingsStore((s) => s.soundEnabled);
+  const toggleSound = useSettingsStore((s) => s.toggleSound);
 
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
 
@@ -29,6 +41,8 @@ export function HomeView({ onEnterGame, onOpenSettings }: HomeViewProps) {
     savedDailySummary?.dateKey === todayKey && savedDailySummary.status !== 'won';
 
   const hasUnfinishedFree = Boolean(savedFreeSummary && savedFreeSummary.status !== 'won');
+  const streak = computeDailyStreak(dailyHistory, todayKey);
+  const unlockedCount = Object.keys(album).length;
 
   const launchFreeGame = (difficulty: Difficulty): void => {
     setPendingDifficulty(null);
@@ -63,14 +77,25 @@ export function HomeView({ onEnterGame, onOpenSettings }: HomeViewProps) {
             <h1 className="home-title">🍰 甜點數獨</h1>
             <p className="home-subtitle">Sweet Sudoku・純粹推理的療癒甜品時光</p>
           </div>
-          <button
-            type="button"
-            className="icon-circle-btn"
-            onClick={onOpenSettings}
-            aria-label="開啟設定"
-          >
-            ⚙
-          </button>
+          <div className="home-header-actions">
+            <button
+              type="button"
+              className="icon-circle-btn"
+              onClick={toggleSound}
+              aria-label="靜音切換"
+              aria-pressed={soundEnabled}
+            >
+              {soundEnabled ? '🔊' : '🔇'}
+            </button>
+            <button
+              type="button"
+              className="icon-circle-btn"
+              onClick={onOpenSettings}
+              aria-label="開啟設定"
+            >
+              ⚙
+            </button>
+          </div>
         </header>
 
         {hasUnfinishedFree && savedFreeSummary && (
@@ -111,6 +136,44 @@ export function HomeView({ onEnterGame, onOpenSettings }: HomeViewProps) {
             {isTodayCompleted ? '已完成' : isTodayInProgress ? '繼續' : '挑戰'}
           </span>
         </button>
+
+        <nav className="quick-actions-grid" aria-label="挑戰與收集功能">
+          <button type="button" className="quick-action-btn" onClick={onOpenDailyCalendar}>
+            <span className="quick-action-icon" aria-hidden="true">
+              📅
+            </span>
+            <span className="quick-action-title">每日月曆</span>
+            <span className="quick-action-meta">
+              {streak.current > 0 ? `🔥 ${streak.current} 天` : '打卡補玩'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="quick-action-btn"
+            onClick={() => onOpenAlbum('album')}
+          >
+            <span className="quick-action-icon" aria-hidden="true">
+              🍰
+            </span>
+            <span className="quick-action-title">甜點圖鑑</span>
+            <span className="quick-action-meta">
+              {unlockedCount} / {DESSERTS.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="quick-action-btn"
+            onClick={() => onOpenAlbum('stats')}
+          >
+            <span className="quick-action-icon" aria-hidden="true">
+              📊
+            </span>
+            <span className="quick-action-title">遊戲統計</span>
+            <span className="quick-action-meta">勝率與紀錄</span>
+          </button>
+        </nav>
 
         {pendingDifficulty && (
           <div className="confirm-banner" role="alert">

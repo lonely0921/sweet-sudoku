@@ -62,12 +62,46 @@
   animation: toast-in 0.2s ease-out;
 }
 
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-16px) rotate(0deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(240px) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+@keyframes dessert-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.confetti-piece {
+  animation: confetti-fall 2.1s ease-out forwards;
+}
+
+.victory-icon-wrap {
+  animation: dessert-float 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-cell-pop,
   .anim-unit-complete,
   .anim-modal-in,
-  .anim-toast-in {
+  .anim-toast-in,
+  .victory-icon-wrap {
     animation: none;
+  }
+
+  .confetti-layer {
+    display: none;
   }
 
   * {

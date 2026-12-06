@@ -424,17 +424,19 @@ export const useGameStore = create<GameState>((set, get) => {
       if (!prebuilt) {
         const existing = readSavedSnapshot('daily');
         if (existing && existing.dateKey === dateKey && existing.status !== 'won') {
+          const resumed: ActiveGameSnapshot =
+            existing.status === 'paused' ? { ...existing, status: 'playing' } : existing;
           set({
-            activeGame: existing,
+            activeGame: resumed,
             selectedCell: null,
             notesMode: false,
             lockedDigit: null,
             checkedErrorCells: [],
             checkBanner: null,
-            lastCompletedUnits: getCompletedUnits(existing.grid),
+            lastCompletedUnits: getCompletedUnits(resumed.grid),
             newlyCompletedUnits: EMPTY_UNITS,
-            savedDailySummary: toDailySummary(existing),
           });
+          persistSnapshot(resumed);
           return;
         }
       }
@@ -467,19 +469,20 @@ export const useGameStore = create<GameState>((set, get) => {
       const saved = readSavedSnapshot(mode);
       if (!saved) return false;
 
+      const resumed: ActiveGameSnapshot =
+        saved.status === 'paused' ? { ...saved, status: 'playing' } : saved;
+
       set({
-        activeGame: saved,
+        activeGame: resumed,
         selectedCell: null,
         notesMode: false,
         lockedDigit: null,
         checkedErrorCells: [],
         checkBanner: null,
-        lastCompletedUnits: getCompletedUnits(saved.grid),
+        lastCompletedUnits: getCompletedUnits(resumed.grid),
         newlyCompletedUnits: EMPTY_UNITS,
-        ...(mode === 'free'
-          ? { savedFreeSummary: toFreeSummary(saved) }
-          : { savedDailySummary: toDailySummary(saved) }),
       });
+      persistSnapshot(resumed);
       return true;
     },
 

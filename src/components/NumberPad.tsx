@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { soundEngine } from '../audio/sound.ts';
 import { getBoardDerivedState, useGameStore } from '../store/gameStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 
@@ -8,6 +9,7 @@ export function NumberPad() {
   const activeGame = useGameStore((s) => s.activeGame);
   const selectedCell = useGameStore((s) => s.selectedCell);
   const lockedDigit = useGameStore((s) => s.lockedDigit);
+  const notesMode = useGameStore((s) => s.notesMode);
   const inputDigit = useGameStore((s) => s.inputDigit);
   const setLockedDigit = useGameStore((s) => s.setLockedDigit);
   const toggleLockedDigit = useGameStore((s) => s.toggleLockedDigit);
@@ -27,25 +29,36 @@ export function NumberPad() {
   const handleDigitClick = (digit: number): void => {
     if (!isPlaying) return;
     if (lockArmed) {
+      soundEngine.playTap();
       setLockedDigit(digit);
       setLockArmed(false);
       return;
     }
     if (lockedDigit !== null) {
+      soundEngine.playTap();
       toggleLockedDigit(digit);
       return;
+    }
+    if (selectedCell !== null && (activeGame.givens[selectedCell] ?? 0) === 0) {
+      if (notesMode) {
+        if ((activeGame.grid[selectedCell] ?? 0) === 0) soundEngine.playNote();
+      } else {
+        soundEngine.playDigit(digit);
+      }
     }
     inputDigit(digit);
   };
 
   const handleDigitDoubleClick = (digit: number): void => {
     if (!isPlaying) return;
+    soundEngine.playTap();
     setLockArmed(false);
     toggleLockedDigit(digit);
   };
 
   const handleLockToggle = (): void => {
     if (!isPlaying) return;
+    soundEngine.playTap();
     if (lockedDigit !== null) {
       setLockedDigit(null);
       setLockArmed(false);

@@ -1,25 +1,28 @@
-import { useMemo } from 'react';
-import { DIFFICULTY_META, getDessertById } from '../data/desserts.ts';
+import { useCallback, useMemo } from 'react';
+import { soundEngine } from '../audio/sound.ts';
 import { CELL_BOX, CELL_COL, CELL_ROW } from '../engine/constants.ts';
 import { getBoardDerivedState, useGameStore } from '../store/gameStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { formatTime } from '../utils/formatTime.ts';
 import { SudokuCell } from './SudokuCell.tsx';
 
 export interface SudokuBoardProps {
-  onGoHome: () => void;
+  isVictoryDismissed?: boolean;
+  onReopenVictory?: () => void;
 }
 
-export function SudokuBoard({ onGoHome }: SudokuBoardProps) {
+export function SudokuBoard({
+  isVictoryDismissed = false,
+  onReopenVictory,
+}: SudokuBoardProps) {
   const activeGame = useGameStore((s) => s.activeGame);
   const selectedCell = useGameStore((s) => s.selectedCell);
   const lockedDigit = useGameStore((s) => s.lockedDigit);
+  const notesMode = useGameStore((s) => s.notesMode);
   const checkedErrorCells = useGameStore((s) => s.checkedErrorCells);
   const newlyCompletedUnits = useGameStore((s) => s.newlyCompletedUnits);
   const selectCell = useGameStore((s) => s.selectCell);
   const resumeGame = useGameStore((s) => s.resumeGame);
   const restartCurrentGame = useGameStore((s) => s.restartCurrentGame);
-  const startFreeGame = useGameStore((s) => s.startFreeGame);
   const highlightSameNumber = useSettingsStore((s) => s.highlightSameNumber);
 
   const derived = useMemo(
@@ -31,6 +34,25 @@ export function SudokuBoard({ onGoHome }: SudokuBoardProps) {
   const newRows = useMemo(() => new Set(newlyCompletedUnits.rows), [newlyCompletedUnits.rows]);
   const newCols = useMemo(() => new Set(newlyCompletedUnits.cols), [newlyCompletedUnits.cols]);
   const newBoxes = useMemo(() => new Set(newlyCompletedUnits.boxes), [newlyCompletedUnits.boxes]);
+
+  const handleCellSelect = useCallback(
+    (index: number) => {
+      const game = useGameStore.getState().activeGame;
+      if (game?.status === 'playing') {
+        if (lockedDigit !== null && (game.givens[index] ?? 0) === 0) {
+          if (notesMode) {
+            if ((game.grid[index] ?? 0) === 0) soundEngine.playNote();
+          } else {
+            soundEngine.playDigit(lockedDigit);
+          }
+        } else {
+          soundEngine.playTap();
+        }
+      }
+      selectCell(index);
+    },
+    [lockedDigit, notesMode, selectCell],
+  );
 
   if (!activeGame || !derived) return null;
 
@@ -50,11 +72,6 @@ export function SudokuBoard({ onGoHome }: SudokuBoardProps) {
           ? selectedVal
           : null
       : null;
-
-  const rewardDessert = activeGame.lastReward
-    ? getDessertById(activeGame.lastReward.dessertId)
-    : undefined;
-  const diffMeta = DIFFICULTY_META[activeGame.difficulty];
 
   return (
     <div className="board-wrapper">
@@ -95,7 +112,7 @@ export function SudokuBoard({ onGoHome }: SudokuBoardProps) {
               isCheckedError={isCheckedError}
               isPaused={isPaused}
               isUnitCompletedAnim={isUnitCompletedAnim}
-              onSelect={selectCell}
+              onSelect={handleCellSelect}
             />
           );
         })}
@@ -117,35 +134,14 @@ export function SudokuBoard({ onGoHome }: SudokuBoardProps) {
         </div>
       )}
 
-      {isWon && (
-        <div className="board-overlay anim-modal-in" role="dialog" aria-label="恭喜過關">
-          <span className="overlay-badge">
-            {activeGame.lastReward?.isNewUnlock ? '解鎖新甜點 ✨' : '再次品嚐 🍰'}
-          </span>
-          <h2 className="overlay-title">
-            {rewardDessert ? rewardDessert.name : `${diffMeta.dessertName}完成！`}
-          </h2>
-          <p className="overlay-desc">
-            {diffMeta.label}難度・用時 {formatTime(activeGame.elapsedSeconds)}
-            {rewardDessert ? ` — ${rewardDessert.quote}` : ''}
-          </p>
-          <div className="overlay-actions">
-            {activeGame.mode === 'free' && (
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  void startFreeGame(activeGame.difficulty);
-                }}
-              >
-                再玩一局
-              </button>
-            )}
-            <button type="button" className="btn-secondary" onClick={onGoHome}>
-              回到首頁
-            </button>
-          </div>
-        </div>
+      {isWon && isVictoryDismissed && onReopenVictory && (
+        <button
+          type="button"
+          className="victory-reopen-pill"
+          onClick={onReopenVictory}
+        >
+          查看過關甜點獎勵 🍰
+        </button>
       )}
     </div>
   );
