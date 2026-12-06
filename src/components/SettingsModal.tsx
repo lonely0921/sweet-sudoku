@@ -1,0 +1,207 @@
+import { useEffect, useState } from 'react';
+import { useGameStore } from '../store/gameStore.ts';
+import { type ThemeMode, useSettingsStore } from '../store/settingsStore.ts';
+
+export interface SettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  showRestartOption: boolean;
+}
+
+const THEME_OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
+  { mode: 'system', label: '跟隨系統' },
+  { mode: 'light', label: '奶油草莓' },
+  { mode: 'dark', label: '夜間可可' },
+];
+
+export function SettingsModal({ isOpen, onClose, showRestartOption }: SettingsModalProps) {
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const soundEnabled = useSettingsStore((s) => s.soundEnabled);
+  const showRemainingCount = useSettingsStore((s) => s.showRemainingCount);
+  const highlightSameNumber = useSettingsStore((s) => s.highlightSameNumber);
+  const autoPauseOnHidden = useSettingsStore((s) => s.autoPauseOnHidden);
+
+  const setThemeMode = useSettingsStore((s) => s.setThemeMode);
+  const toggleSound = useSettingsStore((s) => s.toggleSound);
+  const toggleRemainingCount = useSettingsStore((s) => s.toggleRemainingCount);
+  const toggleHighlightSameNumber = useSettingsStore((s) => s.toggleHighlightSameNumber);
+  const toggleAutoPause = useSettingsStore((s) => s.toggleAutoPause);
+
+  const restartCurrentGame = useGameStore((s) => s.restartCurrentGame);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        setConfirmRestart(false);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleClose = (): void => {
+    setConfirmRestart(false);
+    onClose();
+  };
+
+  return (
+    <div
+      className="modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <div
+        className="modal-card anim-modal-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label="遊戲設定"
+      >
+        <div className="modal-header">
+          <h2 className="modal-title">設定</h2>
+          <button
+            type="button"
+            className="top-btn"
+            onClick={handleClose}
+            aria-label="關閉設定"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div>
+          <div className="section-heading">外觀主題</div>
+          <div className="theme-segmented" role="group" aria-label="外觀主題選擇">
+            {THEME_OPTIONS.map((opt) => (
+              <button
+                key={opt.mode}
+                type="button"
+                className={`theme-option ${themeMode === opt.mode ? 'is-active' : ''}`}
+                aria-pressed={themeMode === opt.mode}
+                onClick={() => setThemeMode(opt.mode)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="setting-row">
+            <div>
+              <div className="setting-title">音效回饋</div>
+              <div className="setting-desc">填數與過關時的甜點輕音樂</div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={soundEnabled}
+              aria-label="音效回饋"
+              className={`toggle-switch ${soundEnabled ? 'is-on' : ''}`}
+              onClick={toggleSound}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <div className="setting-title">顯示數字剩餘數</div>
+              <div className="setting-desc">僅依盤面已填數量統計，不洩漏解答</div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showRemainingCount}
+              aria-label="顯示數字剩餘數"
+              className={`toggle-switch ${showRemainingCount ? 'is-on' : ''}`}
+              onClick={toggleRemainingCount}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <div className="setting-title">同數字高亮</div>
+              <div className="setting-desc">選取格或鎖定數字時標示相同數字與筆記</div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={highlightSameNumber}
+              aria-label="同數字高亮"
+              className={`toggle-switch ${highlightSameNumber ? 'is-on' : ''}`}
+              onClick={toggleHighlightSameNumber}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <div className="setting-title">切換分頁自動暫停</div>
+              <div className="setting-desc">離開畫面時自動暫停計時與遮蔽棋盤</div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoPauseOnHidden}
+              aria-label="切換分頁自動暫停"
+              className={`toggle-switch ${autoPauseOnHidden ? 'is-on' : ''}`}
+              onClick={toggleAutoPause}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+        </div>
+
+        {showRestartOption && (
+          <div>
+            {confirmRestart ? (
+              <div className="confirm-banner">
+                <span>確定要清空目前填寫與計時、重新開始本局嗎？</span>
+                <div className="confirm-actions">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setConfirmRestart(false)}
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      restartCurrentGame();
+                      setConfirmRestart(false);
+                      onClose();
+                    }}
+                  >
+                    確定重開
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ width: '100%' }}
+                onClick={() => setConfirmRestart(true)}
+              >
+                重新開始本局
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
