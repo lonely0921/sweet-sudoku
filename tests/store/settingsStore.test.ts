@@ -39,8 +39,10 @@ describe('settingsStore', () => {
     expect(useSettingsStore.getState().themeMode).toBe(DEFAULT_SETTINGS.themeMode);
     expect(useSettingsStore.getState().soundEnabled).toBe(true);
 
+    expect(useSettingsStore.getState().digitSize).toBe('large');
+
     useSettingsStore.getState().setThemeMode('dark');
-    useSettingsStore.getState().setDigitSize('large');
+    useSettingsStore.getState().setDigitSize('small');
     useSettingsStore.getState().toggleSound();
     useSettingsStore.getState().toggleRemainingCount();
     useSettingsStore.getState().toggleHighlightSameNumber();
@@ -50,7 +52,7 @@ describe('settingsStore', () => {
 
     expect(useSettingsStore.getState()).toMatchObject({
       themeMode: 'dark',
-      digitSize: 'large',
+      digitSize: 'small',
       soundEnabled: false,
       showRemainingCount: false,
       highlightSameNumber: false,
@@ -65,7 +67,7 @@ describe('settingsStore', () => {
 
     expect(useSettingsStore.getState()).toMatchObject({
       themeMode: 'dark',
-      digitSize: 'large',
+      digitSize: 'small',
       soundEnabled: false,
       showRemainingCount: false,
       highlightSameNumber: false,
@@ -90,7 +92,7 @@ describe('settingsStore', () => {
     useSettingsStore.getState().hydrateFromStorage();
     expect(useSettingsStore.getState()).toMatchObject({
       themeMode: 'light',
-      digitSize: 'small',
+      digitSize: 'large',
       soundEnabled: false,
       showRemainingCount: true,
       highlightSameNumber: false,

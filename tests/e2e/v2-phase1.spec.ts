@@ -145,7 +145,7 @@ test.describe('v2 Phase 1 features', () => {
     await settingsDialog.getByRole('button', { name: '關閉設定' }).click();
 
     const boardWrapper = page.locator('.board-wrapper');
-    await expect(boardWrapper).toHaveAttribute('data-digit-size', 'small');
+    await expect(boardWrapper).toHaveAttribute('data-digit-size', 'large');
 
     const measureBoard = async () =>
       page.evaluate(() => {
@@ -159,8 +159,20 @@ test.describe('v2 Phase 1 features', () => {
         };
       });
 
+    const largeMetrics = await measureBoard();
+    expect(largeMetrics.boardWidth).toBeGreaterThan(200);
+    expect(largeMetrics.scrollHeight).toBeLessThanOrEqual(largeMetrics.innerHeight + 2);
+
+    // Switch to 小
+    await page.locator('button[aria-label="設定"]:visible').click();
+    await settingsDialog
+      .getByRole('group', { name: '九宮格數字大小選擇' })
+      .getByRole('button', { name: '小', exact: true })
+      .click();
+    await settingsDialog.getByRole('button', { name: '關閉設定' }).click();
+    await expect(boardWrapper).toHaveAttribute('data-digit-size', 'small');
     const smallMetrics = await measureBoard();
-    expect(smallMetrics.boardWidth).toBeGreaterThan(200);
+    expect(smallMetrics.fontSize).toBeLessThan(largeMetrics.fontSize);
 
     // Switch to 中
     await page.locator('button[aria-label="設定"]:visible').click();
@@ -172,18 +184,7 @@ test.describe('v2 Phase 1 features', () => {
     await expect(boardWrapper).toHaveAttribute('data-digit-size', 'medium');
     const mediumMetrics = await measureBoard();
     expect(mediumMetrics.fontSize).toBeGreaterThan(smallMetrics.fontSize);
-
-    // Switch to 大
-    await page.locator('button[aria-label="設定"]:visible').click();
-    await settingsDialog
-      .getByRole('group', { name: '九宮格數字大小選擇' })
-      .getByRole('button', { name: '大', exact: true })
-      .click();
-    await settingsDialog.getByRole('button', { name: '關閉設定' }).click();
-    await expect(boardWrapper).toHaveAttribute('data-digit-size', 'large');
-    const largeMetrics = await measureBoard();
-    expect(largeMetrics.fontSize).toBeGreaterThan(mediumMetrics.fontSize);
-    expect(largeMetrics.scrollHeight).toBeLessThanOrEqual(largeMetrics.innerHeight + 2);
+    expect(mediumMetrics.fontSize).toBeLessThan(largeMetrics.fontSize);
 
     // Check cerulean color for user-entered digit & magenta for conflicting digits
     const pair = await page.evaluate(() => {
@@ -243,9 +244,9 @@ test.describe('v2 Phase 1 features', () => {
     await expect(cell1.locator('.cell-digit')).toHaveCSS('color', 'rgb(194, 0, 120)');
     await expect(cell2.locator('.cell-digit')).toHaveCSS('color', 'rgb(194, 0, 120)');
 
-    // Reload and verify digitSize 'large' persisted
+    // Reload and verify digitSize 'medium' persisted
     await page.reload();
     await page.locator('.resume-card').click();
-    await expect(page.locator('.board-wrapper')).toHaveAttribute('data-digit-size', 'large');
+    await expect(page.locator('.board-wrapper')).toHaveAttribute('data-digit-size', 'medium');
   });
 });

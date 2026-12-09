@@ -31,7 +31,7 @@ export interface SettingsState extends SettingsData {
 
 export const DEFAULT_SETTINGS: SettingsData = {
   themeMode: 'system',
-  digitSize: 'small',
+  digitSize: 'large',
   soundEnabled: true,
   showRemainingCount: true,
   highlightSameNumber: true,

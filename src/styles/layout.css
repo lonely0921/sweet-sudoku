@@ -366,7 +366,7 @@
   width: min(94vw, 460px, calc(100dvh - 242px));
   aspect-ratio: 1;
   container-type: inline-size;
-  --cell-digit-size: clamp(1.15rem, 5.1cqw, 1.8rem);
+  --cell-digit-size: clamp(1.65rem, 7.6cqw, 2.65rem);
   background: var(--border-box);
   border: 3px solid var(--border-box);
   border-radius: 16px;
