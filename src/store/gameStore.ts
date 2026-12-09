@@ -4,6 +4,7 @@ import {
   PEERS,
   analyzeBoard,
   checkErrorsAgainstSolution,
+  computeNakedSingleAutoFinish,
   getCompletedUnits,
   getRemainingCount,
   isBoardSolved,
@@ -214,6 +215,7 @@ export interface GameState {
 
   startFreeGame: (difficulty: Difficulty, prebuilt?: GeneratedPuzzle) => Promise<void>;
   startDailyGame: (dateKey: string, prebuilt?: GeneratedPuzzle) => Promise<void>;
+  startSharedPuzzle: (generated: GeneratedPuzzle) => void;
   resumeSavedGame: (mode: GameMode) => boolean;
   selectCell: (index: number | null) => void;
   toggleLockedDigit: (digit: number | null) => void;
@@ -221,6 +223,7 @@ export interface GameState {
   toggleNotesMode: () => void;
   setNotesMode: (enabled: boolean) => void;
   inputDigit: (digit: number) => void;
+  autoFinish: () => boolean;
   eraseSelected: () => void;
   undo: () => void;
   redo: () => void;
@@ -465,6 +468,24 @@ export const useGameStore = create<GameState>((set, get) => {
       }
     },
 
+    startSharedPuzzle: (generated) => {
+      const snapshot = createSnapshotFromPuzzle(generated, 'free');
+      useMetaStore.getState().recordGameStarted(generated.difficulty);
+
+      set({
+        activeGame: snapshot,
+        selectedCell: null,
+        notesMode: false,
+        lockedDigit: null,
+        checkedErrorCells: [],
+        checkBanner: null,
+        lastCompletedUnits: getCompletedUnits(snapshot.grid),
+        newlyCompletedUnits: EMPTY_UNITS,
+        isLoading: false,
+      });
+      persistSnapshot(snapshot);
+    },
+
     resumeSavedGame: (mode) => {
       const saved = readSavedSnapshot(mode);
       if (!saved) return false;
@@ -525,6 +546,70 @@ export const useGameStore = create<GameState>((set, get) => {
       const idx = get().selectedCell;
       if (idx === null) return;
       applyDigitToCell(idx, digit);
+    },
+
+    autoFinish: () => {
+      const state = get();
+      const game = state.activeGame;
+      if (!game || game.status !== 'playing') return false;
+
+      const solvedGrid = computeNakedSingleAutoFinish(game.grid);
+      if (!solvedGrid) return false;
+
+      const changes: CellChange[] = [];
+      const nextNotes = game.notes.slice();
+
+      for (let i = 0; i < 81; i++) {
+        const prevVal = game.grid[i] ?? 0;
+        const nextVal = solvedGrid[i] ?? 0;
+        const prevNote = game.notes[i] ?? 0;
+        if (prevVal !== nextVal || (prevVal === 0 && prevNote !== 0)) {
+          nextNotes[i] = 0;
+          changes.push({
+            index: i,
+            prevValue: prevVal,
+            nextValue: nextVal,
+            prevNotes: prevNote,
+            nextNotes: 0,
+          });
+        }
+      }
+
+      if (changes.length === 0) return false;
+
+      const nextHistory = game.history.slice(0, game.historyIndex + 1);
+      nextHistory.push({ changes });
+
+      const nextCompletedUnits = getCompletedUnits(solvedGrid);
+      const newlyCompleted = diffCompletedUnits(state.lastCompletedUnits, nextCompletedUnits);
+      const reward = useMetaStore.getState().recordGameCompleted({
+        mode: game.mode,
+        difficulty: game.difficulty,
+        timeSeconds: game.elapsedSeconds,
+        usedCheckErrors: game.usedCheckErrors,
+        dateKey: game.dateKey,
+      });
+
+      const updated: ActiveGameSnapshot = {
+        ...game,
+        grid: solvedGrid,
+        notes: nextNotes,
+        history: nextHistory,
+        historyIndex: nextHistory.length - 1,
+        status: 'won',
+        lastReward: reward,
+      };
+
+      set({
+        activeGame: updated,
+        lockedDigit: null,
+        checkedErrorCells: [],
+        checkBanner: null,
+        lastCompletedUnits: nextCompletedUnits,
+        newlyCompletedUnits: newlyCompleted,
+      });
+      persistSnapshot(updated);
+      return true;
     },
 
     eraseSelected: () => {

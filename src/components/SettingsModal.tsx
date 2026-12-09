@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isWakeLockSupported } from '../hooks/useWakeLock.ts';
 import { useGameStore } from '../store/gameStore.ts';
 import { type ThemeMode, useSettingsStore } from '../store/settingsStore.ts';
 
@@ -6,6 +7,7 @@ export interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   showRestartOption: boolean;
+  onSharePuzzle?: () => Promise<boolean>;
 }
 
 const THEME_OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
@@ -14,27 +16,39 @@ const THEME_OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
   { mode: 'dark', label: '夜間可可' },
 ];
 
-export function SettingsModal({ isOpen, onClose, showRestartOption }: SettingsModalProps) {
+export function SettingsModal({
+  isOpen,
+  onClose,
+  showRestartOption,
+  onSharePuzzle,
+}: SettingsModalProps) {
   const themeMode = useSettingsStore((s) => s.themeMode);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
   const showRemainingCount = useSettingsStore((s) => s.showRemainingCount);
   const highlightSameNumber = useSettingsStore((s) => s.highlightSameNumber);
   const autoPauseOnHidden = useSettingsStore((s) => s.autoPauseOnHidden);
+  const keepScreenAwake = useSettingsStore((s) => s.keepScreenAwake);
+  const autoFinishPrompt = useSettingsStore((s) => s.autoFinishPrompt);
 
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
   const toggleSound = useSettingsStore((s) => s.toggleSound);
   const toggleRemainingCount = useSettingsStore((s) => s.toggleRemainingCount);
   const toggleHighlightSameNumber = useSettingsStore((s) => s.toggleHighlightSameNumber);
   const toggleAutoPause = useSettingsStore((s) => s.toggleAutoPause);
+  const toggleKeepScreenAwake = useSettingsStore((s) => s.toggleKeepScreenAwake);
+  const toggleAutoFinishPrompt = useSettingsStore((s) => s.toggleAutoFinishPrompt);
 
   const restartCurrentGame = useGameStore((s) => s.restartCurrentGame);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const wakeLockSupported = isWakeLockSupported();
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         setConfirmRestart(false);
+        setCopiedShare(false);
         onClose();
       }
     };
@@ -48,6 +62,7 @@ export function SettingsModal({ isOpen, onClose, showRestartOption }: SettingsMo
 
   const handleClose = (): void => {
     setConfirmRestart(false);
+    setCopiedShare(false);
     onClose();
   };
 
@@ -161,7 +176,60 @@ export function SettingsModal({ isOpen, onClose, showRestartOption }: SettingsMo
               <span className="toggle-knob" />
             </button>
           </div>
+
+          <div className="setting-row">
+            <div>
+              <div className="setting-title">尾盤一鍵收尾提示</div>
+              <div className="setting-desc">剩餘空格皆為唯一餘數時顯示快捷鈕（不劇透解答）</div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoFinishPrompt}
+              aria-label="尾盤一鍵收尾提示"
+              className={`toggle-switch ${autoFinishPrompt ? 'is-on' : ''}`}
+              onClick={toggleAutoFinishPrompt}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <div className="setting-title">對局保持螢幕常亮</div>
+              <div className="setting-desc">
+                {wakeLockSupported
+                  ? '思考困難題時防止手機自動鎖屏'
+                  : '目前瀏覽器不支援螢幕常亮 API'}
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={keepScreenAwake}
+              aria-label="對局保持螢幕常亮"
+              className={`toggle-switch ${keepScreenAwake ? 'is-on' : ''}`}
+              onClick={toggleKeepScreenAwake}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
         </div>
+
+        {showRestartOption && onSharePuzzle && (
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ width: '100%' }}
+            onClick={() => {
+              void onSharePuzzle().then((ok) => {
+                if (ok) setCopiedShare(true);
+              });
+            }}
+          >
+            {copiedShare ? '已複製挑戰連結 ✨' : '🔗 分享此題挑戰連結'}
+          </button>
+        )}
 
         {showRestartOption && (
           <div>

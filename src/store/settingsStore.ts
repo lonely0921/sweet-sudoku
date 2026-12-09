@@ -9,6 +9,8 @@ export interface SettingsData {
   showRemainingCount: boolean;
   highlightSameNumber: boolean;
   autoPauseOnHidden: boolean;
+  keepScreenAwake: boolean;
+  autoFinishPrompt: boolean;
 }
 
 export interface SettingsState extends SettingsData {
@@ -18,6 +20,8 @@ export interface SettingsState extends SettingsData {
   toggleRemainingCount: () => void;
   toggleHighlightSameNumber: () => void;
   toggleAutoPause: () => void;
+  toggleKeepScreenAwake: () => void;
+  toggleAutoFinishPrompt: () => void;
   hydrateFromStorage: () => void;
   resetSettings: () => void;
 }
@@ -28,26 +32,49 @@ export const DEFAULT_SETTINGS: SettingsData = {
   showRemainingCount: true,
   highlightSameNumber: true,
   autoPauseOnHidden: true,
+  keepScreenAwake: false,
+  autoFinishPrompt: true,
 };
 
 function isValidThemeMode(val: unknown): val is ThemeMode {
   return val === 'system' || val === 'light' || val === 'dark';
 }
 
-function isValidSettingsData(val: unknown): val is SettingsData {
-  if (typeof val !== 'object' || val === null) return false;
-  const obj = val as Partial<SettingsData>;
-  return (
-    isValidThemeMode(obj.themeMode) &&
-    typeof obj.soundEnabled === 'boolean' &&
-    typeof obj.showRemainingCount === 'boolean' &&
-    typeof obj.highlightSameNumber === 'boolean' &&
-    typeof obj.autoPauseOnHidden === 'boolean'
-  );
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
 function loadSettings(): SettingsData {
-  return readStorage(STORAGE_KEYS.SETTINGS, { ...DEFAULT_SETTINGS }, isValidSettingsData);
+  const raw = readStorage<Record<string, unknown>>(
+    STORAGE_KEYS.SETTINGS,
+    {},
+    isPlainObject,
+  );
+  return {
+    themeMode: isValidThemeMode(raw.themeMode) ? raw.themeMode : DEFAULT_SETTINGS.themeMode,
+    soundEnabled:
+      typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
+    showRemainingCount:
+      typeof raw.showRemainingCount === 'boolean'
+        ? raw.showRemainingCount
+        : DEFAULT_SETTINGS.showRemainingCount,
+    highlightSameNumber:
+      typeof raw.highlightSameNumber === 'boolean'
+        ? raw.highlightSameNumber
+        : DEFAULT_SETTINGS.highlightSameNumber,
+    autoPauseOnHidden:
+      typeof raw.autoPauseOnHidden === 'boolean'
+        ? raw.autoPauseOnHidden
+        : DEFAULT_SETTINGS.autoPauseOnHidden,
+    keepScreenAwake:
+      typeof raw.keepScreenAwake === 'boolean'
+        ? raw.keepScreenAwake
+        : DEFAULT_SETTINGS.keepScreenAwake,
+    autoFinishPrompt:
+      typeof raw.autoFinishPrompt === 'boolean'
+        ? raw.autoFinishPrompt
+        : DEFAULT_SETTINGS.autoFinishPrompt,
+  };
 }
 
 function persistSettings(state: SettingsData): void {
@@ -57,6 +84,8 @@ function persistSettings(state: SettingsData): void {
     showRemainingCount: state.showRemainingCount,
     highlightSameNumber: state.highlightSameNumber,
     autoPauseOnHidden: state.autoPauseOnHidden,
+    keepScreenAwake: state.keepScreenAwake,
+    autoFinishPrompt: state.autoFinishPrompt,
   });
 }
 
@@ -90,6 +119,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   toggleAutoPause: () => {
     set((s) => ({ autoPauseOnHidden: !s.autoPauseOnHidden }));
+    persistSettings(get());
+  },
+
+  toggleKeepScreenAwake: () => {
+    set((s) => ({ keepScreenAwake: !s.keepScreenAwake }));
+    persistSettings(get());
+  },
+
+  toggleAutoFinishPrompt: () => {
+    set((s) => ({ autoFinishPrompt: !s.autoFinishPrompt }));
     persistSettings(get());
   },
 

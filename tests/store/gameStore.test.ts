@@ -253,4 +253,38 @@ describe('gameStore', () => {
     useGameStore.getState().tickSecond();
     expect(useGameStore.getState().activeGame?.elapsedSeconds).toBe(2);
   });
+
+  it('supports pure-logic autoFinish and isolated startSharedPuzzle', async () => {
+    const daily = makeSecondPuzzle();
+    await useGameStore.getState().startDailyGame('2026-12-09', daily);
+    const dailyEmpty = daily.puzzle.findIndex((v) => v === 0);
+    useGameStore.getState().selectCell(dailyEmpty);
+    useGameStore.getState().inputDigit(1);
+
+    // Load a shared puzzle into free slot -> must NOT disturb daily save slot
+    const shared = makeFixedPuzzle();
+    useGameStore.getState().startSharedPuzzle(shared);
+    expect(useGameStore.getState().activeGame?.mode).toBe('free');
+    expect(useGameStore.getState().savedDailySummary?.dateKey).toBe('2026-12-09');
+
+    // Fill all empty cells except last 3
+    const empties: number[] = [];
+    for (let i = 0; i < 81; i++) {
+      if (shared.puzzle[i] === 0) empties.push(i);
+    }
+    for (let k = 0; k < empties.length - 3; k++) {
+      const idx = empties[k]!;
+      useGameStore.getState().selectCell(idx);
+      useGameStore.getState().inputDigit(shared.solution[idx]!);
+    }
+
+    expect(useGameStore.getState().autoFinish()).toBe(true);
+    expect(useGameStore.getState().activeGame?.status).toBe('won');
+    expect(useGameStore.getState().activeGame?.grid).toEqual(shared.solution);
+    expect(useGameStore.getState().activeGame?.lastReward).not.toBeNull();
+
+    // Daily save slot remains untouched
+    expect(useGameStore.getState().resumeSavedGame('daily')).toBe(true);
+    expect(useGameStore.getState().activeGame?.grid[dailyEmpty]).toBe(1);
+  });
 });

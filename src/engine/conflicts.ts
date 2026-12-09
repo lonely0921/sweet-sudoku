@@ -1,5 +1,15 @@
-import { ALL_CANDIDATES, ALL_UNITS, BOXES, COLS, DIGIT_BIT, ROWS } from './constants.ts';
-import type { CompletedUnits, ConflictReport } from './types.ts';
+import {
+  ALL_CANDIDATES,
+  ALL_UNITS,
+  BOXES,
+  COLS,
+  DIGIT_BIT,
+  LOWEST_DIGIT_512,
+  PEERS,
+  POPCOUNT_512,
+  ROWS,
+} from './constants.ts';
+import type { CompletedUnits, ConflictReport, Grid } from './types.ts';
 
 /**
  * Pure non-spoiler board rule analyzer.
@@ -108,4 +118,71 @@ export function checkErrorsAgainstSolution(
     }
   }
   return errors;
+}
+
+/**
+ * Pure non-spoiler endgame auto-finish solver.
+ * Never accepts or reads `solution`. Returns a completed Grid ONLY when the board has
+ * no rule conflicts, has at most `maxEmptyCells` empty cells, and every remaining cell
+ * resolves strictly through iterative Naked Singles.
+ */
+export function computeNakedSingleAutoFinish(
+  grid: readonly number[],
+  maxEmptyCells = 20,
+): Grid | null {
+  if (grid.length !== 81) return null;
+
+  let emptyCount = 0;
+  for (let i = 0; i < 81; i++) {
+    const val = grid[i] ?? 0;
+    if (!Number.isInteger(val) || val < 0 || val > 9) return null;
+    if (val === 0) emptyCount++;
+  }
+
+  if (emptyCount === 0 || emptyCount > maxEmptyCells) return null;
+  if (analyzeBoard(grid).conflictCells.size > 0) return null;
+
+  const sim = grid.slice();
+  const cands = new Int32Array(81);
+
+  for (let i = 0; i < 81; i++) {
+    if ((sim[i] ?? 0) !== 0) continue;
+    let used = 0;
+    for (const peer of PEERS[i] ?? []) {
+      const pv = sim[peer] ?? 0;
+      if (pv !== 0) used |= DIGIT_BIT[pv] ?? 0;
+    }
+    const mask = ALL_CANDIDATES & ~used;
+    if (mask === 0) return null;
+    cands[i] = mask;
+  }
+
+  let remaining = emptyCount;
+  while (remaining > 0) {
+    let progressed = false;
+    for (let i = 0; i < 81; i++) {
+      if ((sim[i] ?? 0) !== 0) continue;
+      const mask = cands[i] ?? 0;
+      if ((POPCOUNT_512[mask] ?? 0) !== 1) continue;
+
+      const digit = LOWEST_DIGIT_512[mask] ?? 0;
+      if (digit === 0) return null;
+      const bit = DIGIT_BIT[digit] ?? 0;
+
+      sim[i] = digit;
+      cands[i] = 0;
+      remaining--;
+      progressed = true;
+
+      for (const peer of PEERS[i] ?? []) {
+        if ((sim[peer] ?? 0) !== 0) continue;
+        const nextMask = (cands[peer] ?? 0) & ~bit;
+        if (nextMask === 0) return null;
+        cands[peer] = nextMask;
+      }
+    }
+    if (!progressed) return null;
+  }
+
+  return isBoardSolved(sim) ? sim : null;
 }

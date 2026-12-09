@@ -1394,3 +1394,21 @@
   font-size: 0.78rem;
   font-weight: 700;
 }
+
+/* v2 Phase 1: Auto-finish pill (in controls column — never overlaps board cells) & Share toast */
+.autofinish-pill {
+  align-self: center;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: var(--accent-matcha-deep);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: var(--shadow-soft);
+  white-space: nowrap;
+}
+
+.info-toast {
+  z-index: 65;
+  border-color: var(--accent-matcha-deep);
+}

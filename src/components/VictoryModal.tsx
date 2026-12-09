@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { DessertIcon } from '../data/dessertIcons.tsx';
 import { DIFFICULTY_META, getDessertById } from '../data/desserts.ts';
 import type { Difficulty } from '../engine/types.ts';
@@ -16,6 +16,7 @@ export interface VictoryModalProps {
   onPlayAgain: () => void;
   onOpenAlbum: () => void;
   onGoHome: () => void;
+  onSharePuzzle?: () => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -41,14 +42,19 @@ export function VictoryModal({
   onPlayAgain,
   onOpenAlbum,
   onGoHome,
+  onSharePuzzle,
   onClose,
 }: VictoryModalProps) {
   const album = useMetaStore((s) => s.album);
+  const [copiedShare, setCopiedShare] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        setCopiedShare(false);
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -58,6 +64,11 @@ export function VictoryModal({
 
   if (!isOpen) return null;
 
+  const handleDismiss = (): void => {
+    setCopiedShare(false);
+    onClose();
+  };
+
   const diffMeta = DIFFICULTY_META[difficulty];
   const dessert = reward ? getDessertById(reward.dessertId) : undefined;
   const entry = reward ? album[reward.dessertId] : undefined;
@@ -66,7 +77,7 @@ export function VictoryModal({
     <div
       className="modal-backdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleDismiss();
       }}
     >
       <div
@@ -98,7 +109,7 @@ export function VictoryModal({
           <button
             type="button"
             className="top-btn"
-            onClick={onClose}
+            onClick={handleDismiss}
             aria-label="關閉過關彈窗"
           >
             ✕
@@ -137,6 +148,19 @@ export function VictoryModal({
           <button type="button" className="btn-secondary" onClick={onOpenAlbum}>
             查看甜點圖鑑
           </button>
+          {onSharePuzzle && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                void onSharePuzzle().then((ok) => {
+                  if (ok) setCopiedShare(true);
+                });
+              }}
+            >
+              {copiedShare ? '已複製連結 ✨' : '🔗 分享這題給親友'}
+            </button>
+          )}
           <button type="button" className="btn-secondary" onClick={onGoHome}>
             回到首頁
           </button>

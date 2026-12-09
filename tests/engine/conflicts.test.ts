@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeBoard,
   checkErrorsAgainstSolution,
+  computeNakedSingleAutoFinish,
   getCompletedUnits,
   getRemainingCount,
   isBoardSolved,
@@ -74,5 +75,29 @@ describe('conflicts (non-spoiler rule analysis)', () => {
 
     const errors = checkErrorsAgainstSolution(playerGrid, givens, SOLVED_BOARD);
     expect(errors).toEqual([41]);
+  });
+
+  it('auto-finishes endgame boards solvable purely via Naked Singles without reading solution', () => {
+    const endgame = SOLVED_BOARD.slice();
+    // Clear 5 scattered cells that each resolve as immediate Naked Singles
+    const clearIndices = [0, 10, 20, 40, 80];
+    for (const idx of clearIndices) {
+      endgame[idx] = 0;
+    }
+
+    expect(computeNakedSingleAutoFinish(endgame)).toEqual(SOLVED_BOARD);
+
+    // Returns null if a rule conflict exists
+    const conflicted = endgame.slice();
+    conflicted[1] = conflicted[2]!;
+    expect(computeNakedSingleAutoFinish(conflicted)).toBeNull();
+
+    // Returns null if more than maxEmptyCells remain empty
+    expect(computeNakedSingleAutoFinish(endgame, 3)).toBeNull();
+
+    // Returns null when remaining cells (<= 20) have no Naked Singles (clearing rows 0 & 1 -> 2 choices per column)
+    const stalled = SOLVED_BOARD.slice();
+    for (let idx = 0; idx < 18; idx++) stalled[idx] = 0;
+    expect(computeNakedSingleAutoFinish(stalled)).toBeNull();
   });
 });

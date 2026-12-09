@@ -6,3 +6,4 @@ export * from './grader.ts';
 export * from './generator.ts';
 export * from './conflicts.ts';
 export * from './puzzlePool.ts';
+export * from './shareCode.ts';

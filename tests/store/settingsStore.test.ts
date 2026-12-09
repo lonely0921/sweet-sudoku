@@ -3,7 +3,11 @@ import {
   DEFAULT_SETTINGS,
   useSettingsStore,
 } from '../../src/store/settingsStore.ts';
-import { type StorageLike, setStorageBackend } from '../../src/store/storage.ts';
+import {
+  STORAGE_KEYS,
+  type StorageLike,
+  setStorageBackend,
+} from '../../src/store/storage.ts';
 
 function createMemoryStorage(): StorageLike {
   const map = new Map<string, string>();
@@ -40,6 +44,8 @@ describe('settingsStore', () => {
     useSettingsStore.getState().toggleRemainingCount();
     useSettingsStore.getState().toggleHighlightSameNumber();
     useSettingsStore.getState().toggleAutoPause();
+    useSettingsStore.getState().toggleKeepScreenAwake();
+    useSettingsStore.getState().toggleAutoFinishPrompt();
 
     expect(useSettingsStore.getState()).toMatchObject({
       themeMode: 'dark',
@@ -47,6 +53,8 @@ describe('settingsStore', () => {
       showRemainingCount: false,
       highlightSameNumber: false,
       autoPauseOnHidden: false,
+      keepScreenAwake: true,
+      autoFinishPrompt: false,
     });
 
     // Reset memory state and rehydrate from persisted storage
@@ -59,6 +67,32 @@ describe('settingsStore', () => {
       showRemainingCount: false,
       highlightSameNumber: false,
       autoPauseOnHidden: false,
+      keepScreenAwake: true,
+      autoFinishPrompt: false,
+    });
+  });
+
+  it('preserves v1 persisted settings while backfilling v2 defaults', () => {
+    mem.setItem(
+      STORAGE_KEYS.SETTINGS,
+      JSON.stringify({
+        themeMode: 'light',
+        soundEnabled: false,
+        showRemainingCount: true,
+        highlightSameNumber: false,
+        autoPauseOnHidden: true,
+      }),
+    );
+
+    useSettingsStore.getState().hydrateFromStorage();
+    expect(useSettingsStore.getState()).toMatchObject({
+      themeMode: 'light',
+      soundEnabled: false,
+      showRemainingCount: true,
+      highlightSameNumber: false,
+      autoPauseOnHidden: true,
+      keepScreenAwake: false,
+      autoFinishPrompt: true,
     });
   });
 });
