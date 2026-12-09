@@ -2,9 +2,11 @@ import { create } from 'zustand';
 import { STORAGE_KEYS, readStorage, writeStorage } from './storage.ts';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type DigitSize = 'small' | 'medium' | 'large';
 
 export interface SettingsData {
   themeMode: ThemeMode;
+  digitSize: DigitSize;
   soundEnabled: boolean;
   showRemainingCount: boolean;
   highlightSameNumber: boolean;
@@ -15,6 +17,7 @@ export interface SettingsData {
 
 export interface SettingsState extends SettingsData {
   setThemeMode: (mode: ThemeMode) => void;
+  setDigitSize: (size: DigitSize) => void;
   toggleSound: () => void;
   setSoundEnabled: (enabled: boolean) => void;
   toggleRemainingCount: () => void;
@@ -28,6 +31,7 @@ export interface SettingsState extends SettingsData {
 
 export const DEFAULT_SETTINGS: SettingsData = {
   themeMode: 'system',
+  digitSize: 'small',
   soundEnabled: true,
   showRemainingCount: true,
   highlightSameNumber: true,
@@ -38,6 +42,10 @@ export const DEFAULT_SETTINGS: SettingsData = {
 
 function isValidThemeMode(val: unknown): val is ThemeMode {
   return val === 'system' || val === 'light' || val === 'dark';
+}
+
+function isValidDigitSize(val: unknown): val is DigitSize {
+  return val === 'small' || val === 'medium' || val === 'large';
 }
 
 function isPlainObject(val: unknown): val is Record<string, unknown> {
@@ -52,6 +60,7 @@ function loadSettings(): SettingsData {
   );
   return {
     themeMode: isValidThemeMode(raw.themeMode) ? raw.themeMode : DEFAULT_SETTINGS.themeMode,
+    digitSize: isValidDigitSize(raw.digitSize) ? raw.digitSize : DEFAULT_SETTINGS.digitSize,
     soundEnabled:
       typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
     showRemainingCount:
@@ -80,6 +89,7 @@ function loadSettings(): SettingsData {
 function persistSettings(state: SettingsData): void {
   writeStorage<SettingsData>(STORAGE_KEYS.SETTINGS, {
     themeMode: state.themeMode,
+    digitSize: state.digitSize,
     soundEnabled: state.soundEnabled,
     showRemainingCount: state.showRemainingCount,
     highlightSameNumber: state.highlightSameNumber,
@@ -94,6 +104,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setThemeMode: (themeMode) => {
     set({ themeMode });
+    persistSettings(get());
+  },
+
+  setDigitSize: (digitSize) => {
+    set({ digitSize });
     persistSettings(get());
   },
 

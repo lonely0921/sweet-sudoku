@@ -5,14 +5,15 @@
   --surface-subtle: #fff0e5;
   --surface-same-num: #fce1ea;
   --surface-selected: #ffd6e4;
-  --surface-conflict: #ffe0e0;
+  --surface-conflict: #fce4f2;
   --surface-note-match: #fde4ec;
 
   --text-primary: #5d4331;
   --text-secondary: #8a6b54;
-  --text-user: #c93b65;
+  --text-accent: #c93b65;
+  --text-user: #0077b6;
   --text-note: #7e624e;
-  --text-conflict: #c92a2a;
+  --text-conflict: #c20078;
 
   --accent-primary: #ff8fab;
   --accent-primary-deep: #e06c88;
@@ -34,14 +35,15 @@
   --surface-subtle: #382a25;
   --surface-same-num: #522e3a;
   --surface-selected: #6a3546;
-  --surface-conflict: #5c2327;
+  --surface-conflict: #571f42;
   --surface-note-match: #613544;
 
   --text-primary: #f5e9df;
   --text-secondary: #c7b2a3;
-  --text-user: #ff9eb5;
+  --text-accent: #ff9eb5;
+  --text-user: #56ccf2;
   --text-note: #c4ae9f;
-  --text-conflict: #ff8585;
+  --text-conflict: #ff4dc4;
 
   --accent-primary: #ff8fab;
   --accent-primary-deep: #d96886;

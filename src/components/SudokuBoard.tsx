@@ -24,6 +24,7 @@ export function SudokuBoard({
   const resumeGame = useGameStore((s) => s.resumeGame);
   const restartCurrentGame = useGameStore((s) => s.restartCurrentGame);
   const highlightSameNumber = useSettingsStore((s) => s.highlightSameNumber);
+  const digitSize = useSettingsStore((s) => s.digitSize);
 
   const derived = useMemo(
     () => (activeGame ? getBoardDerivedState(activeGame.grid) : null),
@@ -74,7 +75,7 @@ export function SudokuBoard({
       : null;
 
   return (
-    <div className="board-wrapper">
+    <div className="board-wrapper" data-digit-size={digitSize}>
       <div className="sudoku-grid" role="grid" aria-label="9×9 數獨棋盤">
         {activeGame.grid.map((val, idx) => {
           const r = CELL_ROW[idx] ?? 0;

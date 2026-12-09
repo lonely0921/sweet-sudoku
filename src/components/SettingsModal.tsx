@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { isWakeLockSupported } from '../hooks/useWakeLock.ts';
 import { useGameStore } from '../store/gameStore.ts';
-import { type ThemeMode, useSettingsStore } from '../store/settingsStore.ts';
+import {
+  type DigitSize,
+  type ThemeMode,
+  useSettingsStore,
+} from '../store/settingsStore.ts';
 
 export interface SettingsModalProps {
   isOpen: boolean;
@@ -16,6 +20,12 @@ const THEME_OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
   { mode: 'dark', label: '夜間可可' },
 ];
 
+const DIGIT_SIZE_OPTIONS: ReadonlyArray<{ size: DigitSize; label: string }> = [
+  { size: 'small', label: '小' },
+  { size: 'medium', label: '中' },
+  { size: 'large', label: '大' },
+];
+
 export function SettingsModal({
   isOpen,
   onClose,
@@ -23,6 +33,7 @@ export function SettingsModal({
   onSharePuzzle,
 }: SettingsModalProps) {
   const themeMode = useSettingsStore((s) => s.themeMode);
+  const digitSize = useSettingsStore((s) => s.digitSize);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
   const showRemainingCount = useSettingsStore((s) => s.showRemainingCount);
   const highlightSameNumber = useSettingsStore((s) => s.highlightSameNumber);
@@ -31,6 +42,7 @@ export function SettingsModal({
   const autoFinishPrompt = useSettingsStore((s) => s.autoFinishPrompt);
 
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
+  const setDigitSize = useSettingsStore((s) => s.setDigitSize);
   const toggleSound = useSettingsStore((s) => s.toggleSound);
   const toggleRemainingCount = useSettingsStore((s) => s.toggleRemainingCount);
   const toggleHighlightSameNumber = useSettingsStore((s) => s.toggleHighlightSameNumber);
@@ -101,6 +113,23 @@ export function SettingsModal({
                 className={`theme-option ${themeMode === opt.mode ? 'is-active' : ''}`}
                 aria-pressed={themeMode === opt.mode}
                 onClick={() => setThemeMode(opt.mode)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="section-heading">九宮格數字大小</div>
+          <div className="theme-segmented" role="group" aria-label="九宮格數字大小選擇">
+            {DIGIT_SIZE_OPTIONS.map((opt) => (
+              <button
+                key={opt.size}
+                type="button"
+                className={`theme-option ${digitSize === opt.size ? 'is-active' : ''}`}
+                aria-pressed={digitSize === opt.size}
+                onClick={() => setDigitSize(opt.size)}
               >
                 {opt.label}
               </button>
